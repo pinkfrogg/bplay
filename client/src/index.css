@@ -618,6 +618,13 @@ input[type="range"] { width: 100%; height: 5px; accent-color: var(--rosewood-blu
 .now-playing-layer--no-lyrics .now-playing-grid { justify-content: center; }
 .now-playing-layer--no-lyrics .now-playing-cover { top: 0; flex: 0 1 100%; width: 100%; }
 .now-playing-layer--no-lyrics .now-playing-cover .record-presentation { width: min(100%, 460px); }
+@media (min-width: 761px) {
+  .now-playing-grid { height: auto; }
+  .now-playing-cover { min-height: var(--now-playing-cover-min-height, 0px); margin-top: -24px; }
+  .now-playing-lyrics { height: calc(clamp(340px, 52vh, 500px) - 38px); }
+  .now-playing-track-details { margin-top: 32px; }
+  .now-playing-controls { margin-top: max(0px, calc(clamp(340px, 52vh, 500px) - var(--now-playing-grid-height, clamp(340px, 52vh, 500px)) - 32px)); }
+}
 
 @media (max-width: 760px) {
   .album-page-room--mini-bar .album-page-stage { padding-bottom: 115px; }
