@@ -15,12 +15,13 @@ describe("selected-song title marquee", () => {
     expect(marqueeScrollDistance(481.2, 320)).toBe(162);
   });
 
-  it("uses a duplicated text track for a seamless, active-only continuous loop", () => {
-    expect(marqueeComponent).toContain("active?: boolean");
-    expect(marqueeComponent).toContain("const shouldLoop = active && hasOverflow;");
+  it("uses a duplicated text track for a seamless continuous loop", () => {
+    expect(marqueeComponent).not.toContain("active?: boolean");
+    expect(marqueeComponent).toContain("const shouldLoop = hasOverflow;");
     expect(marqueeComponent).toContain('className="track-title-marquee-track"');
     expect(marqueeComponent).toContain('aria-hidden="true"');
     expect(css).toContain("animation: selected-title-marquee 10s linear infinite;");
+    expect(css).toContain(".now-playing-track-details h3 > span { display: inline-block; white-space: nowrap; }");
     expect(css).toContain("gap: 54px;");
   });
 });

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("../index.css", import.meta.url), "utf8");
+const albumPage = readFileSync(new URL("../pages/AlbumPage.tsx", import.meta.url), "utf8");
 
 describe("responsive public layout", () => {
   it("anchors the mobile header walker below the brand while preserving native video proportions", () => {
@@ -12,10 +13,11 @@ describe("responsive public layout", () => {
     expect(css).toContain(".rail-search { margin-top: 4px; }");
   });
 
-  it("keeps narrow transport controls and album packages contained instead of squeezed or overlapping", () => {
+  it("keeps narrow transport controls and album packages contained without a player volume control", () => {
     expect(css).toContain(".transport { position: relative; width: 100%; min-width: 0; box-sizing: border-box;");
     expect(css).toContain(".control-row { display: flex; justify-content: center; gap: 11px; }");
-    expect(css).toContain(".volume-control { display: none; }");
+    expect(css).not.toContain(".volume-control");
+    expect(albumPage).not.toContain("volume-control");
     expect(css).toContain(".album-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }");
     expect(css).toContain(".album-card, .album-card:hover, .album-card:focus-visible, .album-card:focus-within { min-height: 190px; overflow: hidden; isolation: isolate; }");
     expect(css).toContain(".album-card-copy { position: absolute; z-index: 4;");
