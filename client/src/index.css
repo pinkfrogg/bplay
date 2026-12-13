@@ -254,7 +254,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .source-link { display: inline-flex; align-items: center; gap: 7px; margin-top: 16px; color: var(--rose-deep); font: 11px var(--font-metadata); text-underline-offset: 4px; }
 .visualizer { position: relative; z-index: 1; margin: 5px 0 13px; }
 .spectrum-bars { display: flex; align-items: flex-end; gap: 3px; height: 54px; padding-bottom: 3px; border: 0; }
-.spectrum-bars i { display: block; flex: 1; min-height: 5px; background: var(--muted-ink); opacity: 1; transform-origin: bottom; transition: height .075s linear; }
+.spectrum-bars i { display: block; flex: 1; min-height: 5px; background: #573c42; opacity: 1; transform-origin: bottom; transition: height .075s linear; }
 .lyrics-section { position: relative; z-index: 1; margin: 22px 0 14px; padding: 15px; background: #22171b; border: 1px solid rgba(89,53,49,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.83), 0 9px 22px rgba(75,48,44,.05); }
 .lyrics-header { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; padding-bottom: 11px; border-bottom: 1px solid var(--line); }
 .lyrics-header .section-heading { margin-bottom: 0; }
@@ -560,13 +560,13 @@ input[type="range"] { width: 100%; height: 5px; accent-color: var(--rosewood-blu
 .album-page-room--mini-bar .album-page-stage { padding-bottom: 125px; }
 .mini-player { position: fixed; z-index: 60; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 16px; min-height: 82px; padding: 12px clamp(18px, 5vw, 72px); color: #f1e6df; background: #22171b; border-top: 1px solid #c27587; box-shadow: 0 -8px 24px rgba(0,0,0,.24); }
 .mini-player-progress { position: absolute; top: -2px; left: 0; height: 2px; background: #c27587; }
-.mini-player-open { grid-column: 1; display: flex; align-items: center; gap: 13px; min-width: 0; padding: 0; color: inherit; background: transparent; border: 0; text-align: left; }
+.mini-player-open { position: relative; z-index: 0; grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 13px; min-width: 0; padding: 0 calc(50% + 130px) 0 0; color: inherit; background: transparent; border: 0; text-align: left; }
 .mini-player-open img { display: block; width: 52px; height: 52px; flex: 0 0 auto; object-fit: cover; border: 1px solid #c27587; }
 .mini-player-copy { display: grid; min-width: 0; gap: 4px; }
 .mini-player-copy strong, .mini-player-copy > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-player-copy strong { font-size: 13px; }
 .mini-player-copy > span { color: #c27587; font-size: 10px; }
-.mini-player-controls { grid-column: 2; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.mini-player-controls { position: relative; z-index: 1; grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: center; gap: 7px; }
 .mini-player-controls .icon-button { color: #c8aea9; }
 .mini-player-play-button { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 auto; padding: 0; color: #22171b; background: #c27587; border: 0; border-radius: 50%; }
 .now-playing-layer { position: fixed; z-index: 80; inset: 0; display: flex; flex-direction: column; padding: 28px clamp(24px, 5vw, 76px) 25px; overflow: auto; color: #f1e6df; background: #22171b; }
@@ -593,6 +593,8 @@ input[type="range"] { width: 100%; height: 5px; accent-color: var(--rosewood-blu
 .now-playing-lyrics .lyric-stage-line--past, .now-playing-lyrics .lyric-stage-line--current, .now-playing-lyrics .lyric-stage-line--next { transform: none; }
 .now-playing-lyrics .lyric-stage-line:hover { color: #fff8f4; }
 .now-playing-track-details { align-self: stretch; width: 100%; min-width: 0; text-align: left; }
+.now-playing-layer--lyrics .now-playing-track-details { width: min(440px, calc((100% - clamp(24px, 6vw, 90px)) / 2)); margin-left: max(0px, calc(((100% - clamp(24px, 6vw, 90px)) / 2 - 440px) / 2)); }
+.now-playing-layer--no-lyrics .now-playing-track-details { width: min(100%, 850px); margin-right: auto; margin-left: auto; }
 .now-playing-track-details h3 { display: block; width: 100%; margin: 0; overflow: hidden; font-family: var(--font-display); font-size: clamp(38px, 4vw, 58px); line-height: 1; white-space: nowrap; }
 .now-playing-track-details h3 > span { display: inline-block; white-space: nowrap; }
 .now-playing-track-details .artist-line { margin: 4px 0 0; font-size: 12px; }
@@ -607,10 +609,11 @@ input[type="range"] { width: 100%; height: 5px; accent-color: var(--rosewood-blu
 
 @media (max-width: 760px) {
   .album-page-room--mini-bar .album-page-stage { padding-bottom: 115px; }
-  .mini-player { min-height: 72px; gap: 8px; padding: 9px 16px; }
-  .mini-player-open { gap: 10px; }
+  .mini-player { grid-template-columns: minmax(0,1fr) auto; min-height: 72px; gap: 8px; padding: 9px 16px; }
+  .mini-player-open { gap: 10px; padding-right: 108px; }
   .mini-player-open img { width: 46px; height: 46px; }
-  .mini-player-controls { gap: 1px; }
+  .mini-player-controls { grid-column: 2; justify-self: end; gap: 1px; }
+  .mini-player-controls > button:first-child, .mini-player-controls > button:last-child { display: none; }
   .mini-player-controls .icon-button { width: 30px; height: 30px; }
   .mini-player-play-button { width: 36px; height: 36px; }
   .now-playing-layer { gap: 8px; padding: 12px 18px 18px; overflow-x: hidden; overflow-y: auto; }
@@ -625,6 +628,7 @@ input[type="range"] { width: 100%; height: 5px; accent-color: var(--rosewood-blu
   .now-playing-layer--lyrics.now-playing-layer--mobile-lyric .now-playing-lyrics { display: flex; }
   .now-playing-cover .record-presentation, .now-playing-layer--no-lyrics .now-playing-cover .record-presentation { width: min(78vw, 330px); }
   .now-playing-track-details h3 { font-size: clamp(36px, 9vw, 48px); }
+  .now-playing-layer--lyrics .now-playing-track-details { width: 100%; margin-inline: 0; }
   .now-playing-lyrics .lyric-stage-line { min-height: 52px; font-size: clamp(15px, 4.5vw, 20px); }
   .now-playing-lyrics .lyric-stage-line--past { font-size: clamp(13px, 3.8vw, 16px); }
   .now-playing-lyrics .lyric-stage-line--current { font-size: clamp(21px, 6vw, 28px); }
