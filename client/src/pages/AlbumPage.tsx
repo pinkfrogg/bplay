@@ -232,6 +232,22 @@ export default function AlbumPage() {
     }
   };
 
+  const seekToLyric = async (time: number) => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.currentTime = time;
+      if (audio.paused) {
+        setError("");
+        try {
+          await audio.play();
+        } catch {
+          setError("This MP3 could not play. The curator should confirm its direct link.");
+        }
+      }
+    }
+    setElapsed(time);
+  };
+
   const openSearchResult = (result: Parameters<typeof catalogSearchPath>[0]) => {
     setSearchQuery("");
     setSearchMessage("");
@@ -256,7 +272,7 @@ export default function AlbumPage() {
   const renderLyrics = () => lyricCues.length ? <div ref={lyricStageRef} className="lyric-stage" aria-live="polite">
     {lyricCues.map((cue, cueIndex) => {
       const position = cueIndex === lyricIndex ? "current" : cueIndex < lyricIndex ? "past" : "next";
-      return <button key={`${cue.start}-${cueIndex}`} className={`lyric-stage-line lyric-stage-line--${position}`} type="button" onClick={() => { if (audioRef.current) audioRef.current.currentTime = cue.start; setElapsed(cue.start); }} aria-current={cueIndex === lyricIndex ? "true" : undefined} aria-label={`Seek to ${clock(cue.start)}: ${cue.text}`}><span>{cue.text}</span></button>;
+      return <button key={`${cue.start}-${cueIndex}`} className={`lyric-stage-line lyric-stage-line--${position}`} type="button" onClick={() => { void seekToLyric(cue.start); }} aria-current={cueIndex === lyricIndex ? "true" : undefined} aria-label={`Seek to ${clock(cue.start)}: ${cue.text}`}><span>{cue.text}</span></button>;
     })}
   </div> : null;
   const renderRecord = () => <div className="record-presentation"><div className={`vinyl ${playing ? "vinyl--spinning" : ""}`}><img className="vinyl-art" src={vinylArt} alt="" /><span className="vinyl-grooves" aria-hidden="true" /><span className="vinyl-hole" aria-hidden="true" /></div><div className={`tonearm ${playing ? "tonearm--engaged" : ""}`}><i className="tonearm-pivot" aria-hidden="true" /><span className="tonearm-assembly" aria-hidden="true"><i className="tonearm-arm" /><i className="tonearm-cartridge" /></span></div><div className="sleeve-backdrop"><img src={cover} alt="" /></div></div>;
@@ -323,10 +339,10 @@ export default function AlbumPage() {
     {nowPlayingOpen && track && <div className={`now-playing-layer ${lyricCues.length ? "now-playing-layer--lyrics" : "now-playing-layer--no-lyrics"} ${mobilePlayerView === "lyric" ? "now-playing-layer--mobile-lyric" : ""}`} role="dialog" aria-modal="true" aria-label={`Now playing: ${track.title}`}>
       <header className="now-playing-header">
         <button className="now-playing-minimize" type="button" onClick={() => setNowPlayingOpen(false)} aria-label="Minimize now playing"><ChevronDown size={20} /></button>
-      <div className="now-playing-mobile-tabs" role="tablist" aria-label="Now playing view">
-        <button type="button" role="tab" aria-selected={mobilePlayerView === "cover"} className={mobilePlayerView === "cover" ? "is-active" : ""} onClick={() => setMobilePlayerView("cover")}>COVER</button>
-        {lyricCues.length > 0 && <button type="button" role="tab" aria-selected={mobilePlayerView === "lyric"} className={mobilePlayerView === "lyric" ? "is-active" : ""} onClick={() => setMobilePlayerView("lyric")}>LYRIC</button>}
-      </div>
+        {lyricCues.length > 0 && <div className="now-playing-mobile-tabs" role="tablist" aria-label="Now playing view">
+          <button type="button" role="tab" aria-selected={mobilePlayerView === "cover"} className={mobilePlayerView === "cover" ? "is-active" : ""} onClick={() => setMobilePlayerView("cover")}>COVER</button>
+          <button type="button" role="tab" aria-selected={mobilePlayerView === "lyric"} className={mobilePlayerView === "lyric" ? "is-active" : ""} onClick={() => setMobilePlayerView("lyric")}>LYRIC</button>
+        </div>}
       </header>
       <div className="now-playing-grid">
         <section className="now-playing-cover" aria-label="Album cover">
@@ -336,8 +352,8 @@ export default function AlbumPage() {
           {renderLyrics()}
         </section>
       </div>
+      <div className="now-playing-track-details"><MarqueeTitle>{track.title}</MarqueeTitle><p className="artist-line">{track.albumArtists || track.artist}</p>{error && <p className="playback-error">{error}</p>}</div>
       <section className="now-playing-controls" aria-label="Player controls">
-        <div className="now-playing-track-details"><MarqueeTitle>{track.title}</MarqueeTitle><p className="artist-line">{track.albumArtists || track.artist}</p>{error && <p className="playback-error">{error}</p>}</div>
         {renderVisualizer()}
         {renderTransport("now-playing-transport")}
       </section>
