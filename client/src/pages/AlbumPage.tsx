@@ -5,10 +5,10 @@ import PrincessCrown from "@/components/PrincessCrown";
 import { catalogSearchPath, catalogSearchSuggestions, selectedTrackIdFromSearch } from "@/lib/catalogSearch";
 import { albumIdFromRouteParam, type CatalogAlbum, type CatalogTrack } from "@/lib/catalogRoutes";
 import type { LrcCue } from "@/lib/lrc";
-import { activeLyricCueIndex, lyricStageCues, selectedTrackLyricCues } from "@/lib/lyricPlayback";
+import { activeLyricCueIndex, selectedTrackLyricCues } from "@/lib/lyricPlayback";
 import { searchSuggestionReserveHeight } from "@/lib/searchLayout";
 import { trpc } from "@/lib/trpc";
-import { ChevronDown, SkipBack, SkipForward, Pause, Play, Volume2, Repeat, Repeat1, Shuffle } from "lucide-react";
+import { ChevronDown, SkipBack, SkipForward, Pause, Play, Repeat, Repeat1, Shuffle } from "lucide-react";
 import { Link, useLocation, useParams } from "wouter";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -27,13 +27,13 @@ export default function AlbumPage() {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const frameRef = useRef<number | null>(null);
   const progressFrameRef = useRef<number | null>(null);
+  const lyricStageRef = useRef<HTMLDivElement | null>(null);
   const [trackId, setTrackId] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [autoplayTrack, setAutoplayTrack] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [duration, setDuration] = useState(0);
   const [seeking, setSeeking] = useState(false);
-  const [volume, setVolume] = useState(0.8);
   const [spectrum, setSpectrum] = useState(IDLE_SPECTRUM);
   const [loopMode, setLoopMode] = useState<"all" | "track">("all");
   const [shuffleMode, setShuffleMode] = useState(false);
@@ -49,7 +49,6 @@ export default function AlbumPage() {
   const vinylArt = album?.vinylImage ?? cover;
   const lyricCues = selectedTrackLyricCues({ trackId, lrcUrl: track?.lrcUrl, lrcCues, curatedCues: track?.lyrics ?? [] });
   const lyricIndex = activeLyricCueIndex(lyricCues, elapsed);
-  const floatingLyricCues = lyricStageCues(lyricCues, lyricIndex);
   const progressLimit = duration || track?.durationSeconds || 0;
   const searchedTrackId = selectedTrackIdFromSearch(window.location.search);
   const [searchAutoplayApplied, setSearchAutoplayApplied] = useState(false);
@@ -109,7 +108,6 @@ export default function AlbumPage() {
     }
   };
 
-  useEffect(() => { if (audioRef.current) audioRef.current.volume = volume; }, [volume]);
   useEffect(() => {
     if (!autoplayTrack || !track || !audioRef.current) return;
     const audio = audioRef.current;
@@ -148,6 +146,18 @@ export default function AlbumPage() {
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [nowPlayingOpen]);
+
+  useEffect(() => {
+    if (!nowPlayingOpen || lyricIndex < 0) return;
+    const stage = lyricStageRef.current;
+    const currentLine = stage?.querySelector<HTMLElement>(".lyric-stage-line--current");
+    if (!stage || !currentLine) return;
+
+    stage.scrollTo({
+      top: currentLine.offsetTop - (stage.clientHeight - currentLine.offsetHeight) / 2,
+      behavior: "smooth",
+    });
+  }, [lyricIndex, mobilePlayerView, nowPlayingOpen]);
 
   const selectTrack = (next: CatalogTrack, shouldAutoplay = false, skipHistory = false) => {
     if (!skipHistory && trackId !== null) {
@@ -241,11 +251,13 @@ export default function AlbumPage() {
   const renderVisualizer = () => <section className={`visualizer visualizer--minimal ${playing ? "visualizer--active" : ""}`}><div className="spectrum-bars">{spectrum.map((level, itemIndex) => <i key={itemIndex} style={{ height: `${Math.round(level * 100)}%` }} />)}</div></section>;
   const renderTransport = (className = "") => <section className={`transport ${className}`}>
     <div className="timeline-row"><span>{clock(elapsed)}</span><input className="progress-scrubber" aria-label="Drag to seek anywhere in the track" aria-valuetext={`${clock(elapsed)} of ${clock(progressLimit)}`} type="range" min="0" max={progressLimit || 1} step="0.01" value={Math.min(elapsed, progressLimit || 0)} disabled={!track || !progressLimit} onPointerDown={() => setSeeking(true)} onPointerUp={event => { const time = Number((event.currentTarget as HTMLInputElement).value); if (audioRef.current) audioRef.current.currentTime = time; setElapsed(time); setSeeking(false); }} onChange={event => { const time = Number(event.target.value); setElapsed(time); if (audioRef.current) audioRef.current.currentTime = time; }} /><span>{clock(progressLimit)}</span></div>
-    <div className="control-row"><button className={`icon-button ${loopMode === "track" ? "icon-button--active" : ""}`} aria-label="Toggle loop mode" onClick={toggleLoop}>{loopMode === "track" ? <Repeat1 size={20} /> : <Repeat size={20} />}</button><button className="icon-button" aria-label="Previous track" onClick={() => move(-1)} disabled={tracks.length < 2}><SkipBack size={20} fill="currentColor" /></button><button className="play-button" aria-label={playing ? "Pause" : "Play"} onClick={toggle} disabled={!track}>{playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button><button className="icon-button" aria-label="Next track" onClick={() => move(1)} disabled={tracks.length < 2}><SkipForward size={20} fill="currentColor" /></button><button className={`icon-button ${shuffleMode ? "icon-button--active" : ""}`} aria-label="Toggle shuffle" onClick={toggleShuffle} disabled={tracks.length < 2}><Shuffle size={20} /></button><label className="volume-control"><Volume2 size={16} /><input aria-label="Volume" type="range" min="0" max="1" step=".01" value={volume} onChange={event => setVolume(Number(event.target.value))} /><span>{Math.round(volume * 100)}</span></label></div>
+    <div className="control-row"><button className={`icon-button ${loopMode === "track" ? "icon-button--active" : ""}`} aria-label="Toggle loop mode" onClick={toggleLoop}>{loopMode === "track" ? <Repeat1 size={20} /> : <Repeat size={20} />}</button><button className="icon-button" aria-label="Previous track" onClick={() => move(-1)} disabled={tracks.length < 2}><SkipBack size={20} fill="currentColor" /></button><button className="play-button" aria-label={playing ? "Pause" : "Play"} onClick={toggle} disabled={!track}>{playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button><button className="icon-button" aria-label="Next track" onClick={() => move(1)} disabled={tracks.length < 2}><SkipForward size={20} fill="currentColor" /></button><button className={`icon-button ${shuffleMode ? "icon-button--active" : ""}`} aria-label="Toggle shuffle" onClick={toggleShuffle} disabled={tracks.length < 2}><Shuffle size={20} /></button></div>
   </section>;
-  const renderLyrics = () => lyricCues.length ? <div className={lyricIndex < 0 ? "lyric-stage lyric-stage--waiting" : "lyric-stage"} aria-live="polite">
-    {floatingLyricCues.map(({ cue, index: cueIndex, position }) => <button key={`${cue.start}-${cueIndex}`} className={`lyric-stage-line lyric-stage-line--${position}`} type="button" onClick={() => { if (audioRef.current) audioRef.current.currentTime = cue.start; setElapsed(cue.start); }} aria-label={`Seek to ${clock(cue.start)}: ${cue.text}`}><span>{cue.text}</span></button>)}
-    {lyricIndex < 0 && <p>Incoming Lyrics...</p>}
+  const renderLyrics = () => lyricCues.length ? <div ref={lyricStageRef} className="lyric-stage" aria-live="polite">
+    {lyricCues.map((cue, cueIndex) => {
+      const position = cueIndex === lyricIndex ? "current" : cueIndex < lyricIndex ? "past" : "next";
+      return <button key={`${cue.start}-${cueIndex}`} className={`lyric-stage-line lyric-stage-line--${position}`} type="button" onClick={() => { if (audioRef.current) audioRef.current.currentTime = cue.start; setElapsed(cue.start); }} aria-current={cueIndex === lyricIndex ? "true" : undefined} aria-label={`Seek to ${clock(cue.start)}: ${cue.text}`}><span>{cue.text}</span></button>;
+    })}
   </div> : null;
   const renderRecord = () => <div className="record-presentation"><div className={`vinyl ${playing ? "vinyl--spinning" : ""}`}><img className="vinyl-art" src={vinylArt} alt="" /><span className="vinyl-grooves" aria-hidden="true" /><span className="vinyl-hole" aria-hidden="true" /></div><div className={`tonearm ${playing ? "tonearm--engaged" : ""}`}><i className="tonearm-pivot" aria-hidden="true" /><span className="tonearm-assembly" aria-hidden="true"><i className="tonearm-arm" /><i className="tonearm-cartridge" /></span></div><div className="sleeve-backdrop"><img src={cover} alt="" /></div></div>;
 
@@ -309,23 +321,26 @@ export default function AlbumPage() {
       <button className="mini-player-toggle" type="button" aria-label={playing ? "Pause" : "Play"} onClick={event => { event.stopPropagation(); void toggle(); }}>{playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button>
     </div>}
     {nowPlayingOpen && track && <div className={`now-playing-layer ${lyricCues.length ? "now-playing-layer--lyrics" : "now-playing-layer--no-lyrics"} ${mobilePlayerView === "lyric" ? "now-playing-layer--mobile-lyric" : ""}`} role="dialog" aria-modal="true" aria-label={`Now playing: ${track.title}`}>
-      <button className="now-playing-minimize" type="button" onClick={() => setNowPlayingOpen(false)}><ChevronDown size={20} /><span>Minimize</span></button>
+      <header className="now-playing-header">
+        <button className="now-playing-minimize" type="button" onClick={() => setNowPlayingOpen(false)} aria-label="Minimize now playing"><ChevronDown size={20} /></button>
       <div className="now-playing-mobile-tabs" role="tablist" aria-label="Now playing view">
         <button type="button" role="tab" aria-selected={mobilePlayerView === "cover"} className={mobilePlayerView === "cover" ? "is-active" : ""} onClick={() => setMobilePlayerView("cover")}>COVER</button>
         {lyricCues.length > 0 && <button type="button" role="tab" aria-selected={mobilePlayerView === "lyric"} className={mobilePlayerView === "lyric" ? "is-active" : ""} onClick={() => setMobilePlayerView("lyric")}>LYRIC</button>}
       </div>
+      </header>
       <div className="now-playing-grid">
-        <section className="now-playing-cover" aria-label="Album cover and controls">
+        <section className="now-playing-cover" aria-label="Album cover">
           {renderRecord()}
-          <div className="now-playing-track-details"><MarqueeTitle active={playing}>{track.title}</MarqueeTitle><p className="artist-line">{track.albumArtists || track.artist}</p>{error && <p className="playback-error">{error}</p>}</div>
-          {renderVisualizer()}
-          {renderTransport("now-playing-mobile-transport")}
         </section>
         <section className="now-playing-lyrics" aria-label="Lyrics">
           {renderLyrics()}
         </section>
       </div>
-      {renderTransport("now-playing-desktop-transport")}
+      <section className="now-playing-controls" aria-label="Player controls">
+        <div className="now-playing-track-details"><MarqueeTitle>{track.title}</MarqueeTitle><p className="artist-line">{track.albumArtists || track.artist}</p>{error && <p className="playback-error">{error}</p>}</div>
+        {renderVisualizer()}
+        {renderTransport("now-playing-transport")}
+      </section>
     </div>}
   </div>;
 }

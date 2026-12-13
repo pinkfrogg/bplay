@@ -4,10 +4,9 @@ import { marqueeScrollDistance } from "@/lib/titleMarquee";
 type MarqueeTitleProps = {
   children: string;
   className?: string;
-  active?: boolean;
 };
 
-export default function MarqueeTitle({ children, className = "", active = false }: MarqueeTitleProps) {
+export default function MarqueeTitle({ children, className = "" }: MarqueeTitleProps) {
   const viewportRef = useRef<HTMLHeadingElement | null>(null);
   const textRef = useRef<HTMLSpanElement | null>(null);
   const [distance, setDistance] = useState(0);
@@ -35,10 +34,10 @@ export default function MarqueeTitle({ children, className = "", active = false 
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [children, active]);
+  }, [children]);
 
   const hasOverflow = distance > 0;
-  const shouldLoop = active && hasOverflow;
+  const shouldLoop = hasOverflow;
   return (
     <h3
       ref={viewportRef}
