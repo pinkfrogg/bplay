@@ -10,7 +10,7 @@ import { searchSuggestionReserveHeight } from "@/lib/searchLayout";
 import { trpc } from "@/lib/trpc";
 import { ChevronDown, SkipBack, SkipForward, Pause, Play, Repeat, Repeat1, Shuffle } from "lucide-react";
 import { Link, useLocation, useParams } from "wouter";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 const IDLE_COVER = "/manus-storage/rose-petal-vinyl-sleeve_1ef35f07.jpg";
 const IDLE_SPECTRUM = Array.from({ length: 28 }, (_, index) => 0.16 + ((index * 7) % 10) / 100);
@@ -28,6 +28,9 @@ export default function AlbumPage() {
   const frameRef = useRef<number | null>(null);
   const progressFrameRef = useRef<number | null>(null);
   const lyricStageRef = useRef<HTMLDivElement | null>(null);
+  const nowPlayingCoverRef = useRef<HTMLElement | null>(null);
+  const nowPlayingGridRef = useRef<HTMLDivElement | null>(null);
+  const nowPlayingDetailsRef = useRef<HTMLDivElement | null>(null);
   const [trackId, setTrackId] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [autoplayTrack, setAutoplayTrack] = useState(false);
@@ -70,6 +73,62 @@ export default function AlbumPage() {
 
     return () => { active = false; };
   }, [track?.id, track?.lrcUrl, fetchLrc.mutateAsync]);
+
+  useLayoutEffect(() => {
+    if (!nowPlayingOpen) return;
+    const coverRow = nowPlayingCoverRef.current;
+    const grid = nowPlayingGridRef.current;
+    const details = nowPlayingDetailsRef.current;
+    const layer = grid?.parentElement;
+    const vinyl = coverRow?.querySelector<HTMLElement>(".vinyl");
+    const sleeve = coverRow?.querySelector<HTMLElement>(".sleeve-backdrop");
+    if (!coverRow || !grid || !details || !layer || !vinyl || !sleeve) return;
+
+    let frame: number | null = null;
+    const measure = () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        if (!window.matchMedia("(min-width: 761px)").matches) {
+          coverRow.style.removeProperty("--now-playing-cover-min-height");
+          grid.style.removeProperty("height");
+          layer.style.removeProperty("--now-playing-grid-height");
+          return;
+        }
+
+        const rowRect = coverRow.getBoundingClientRect();
+        const vinylRect = vinyl.getBoundingClientRect();
+        const sleeveRect = sleeve.getBoundingClientRect();
+        const coverBottom = Math.max(vinylRect.bottom, sleeveRect.bottom);
+        const rowHeight = Math.max(0, coverBottom - rowRect.top);
+        coverRow.style.setProperty("--now-playing-cover-min-height", `${rowHeight}px`);
+
+        const gridTop = grid.getBoundingClientRect().top;
+        const targetGridHeight = Math.max(0, coverBottom - gridTop);
+        grid.style.height = `${targetGridHeight}px`;
+        const measuredGap = details.getBoundingClientRect().top - coverBottom;
+        const correctedGridHeight = Math.max(0, targetGridHeight + 32 - measuredGap);
+        if (Math.abs(correctedGridHeight - targetGridHeight) > 0.25) {
+          grid.style.height = `${correctedGridHeight}px`;
+        }
+        layer.style.setProperty("--now-playing-grid-height", `${correctedGridHeight}px`);
+      });
+    };
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(grid);
+    observer.observe(coverRow);
+    observer.observe(vinyl);
+    observer.observe(sleeve);
+    observer.observe(details);
+    window.addEventListener("resize", measure);
+    measure();
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [nowPlayingOpen, track?.id, lyricCues.length]);
 
   const stopSpectrum = () => {
     if (frameRef.current) cancelAnimationFrame(frameRef.current);
@@ -350,15 +409,15 @@ export default function AlbumPage() {
           <button type="button" role="tab" aria-selected={mobilePlayerView === "lyric"} className={mobilePlayerView === "lyric" ? "is-active" : ""} onClick={() => setMobilePlayerView("lyric")}>LYRIC</button>
         </div>}
       </header>
-      <div className="now-playing-grid">
-        <section className="now-playing-cover" aria-label="Album cover">
+      <div className="now-playing-grid" ref={nowPlayingGridRef}>
+        <section className="now-playing-cover" ref={nowPlayingCoverRef} aria-label="Album cover">
           {renderRecord()}
         </section>
         <section className="now-playing-lyrics" aria-label="Lyrics">
           {renderLyrics()}
         </section>
       </div>
-      <div className="now-playing-track-details"><MarqueeTitle>{track.title}</MarqueeTitle><p className="artist-line">{track.albumArtists || track.artist}</p>{error && <p className="playback-error">{error}</p>}</div>
+      <div className="now-playing-track-details" ref={nowPlayingDetailsRef}><MarqueeTitle>{track.title}</MarqueeTitle><p className="artist-line">{track.albumArtists || track.artist}</p>{error && <p className="playback-error">{error}</p>}</div>
       <section className="now-playing-controls" aria-label="Player controls">
         {renderVisualizer()}
         {renderTransport("now-playing-transport")}
