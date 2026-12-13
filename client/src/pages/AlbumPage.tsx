@@ -29,8 +29,6 @@ export default function AlbumPage() {
   const progressFrameRef = useRef<number | null>(null);
   const lyricStageRef = useRef<HTMLDivElement | null>(null);
   const nowPlayingCoverRef = useRef<HTMLElement | null>(null);
-  const nowPlayingGridRef = useRef<HTMLDivElement | null>(null);
-  const nowPlayingDetailsRef = useRef<HTMLDivElement | null>(null);
   const [trackId, setTrackId] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [autoplayTrack, setAutoplayTrack] = useState(false);
@@ -77,12 +75,9 @@ export default function AlbumPage() {
   useLayoutEffect(() => {
     if (!nowPlayingOpen) return;
     const coverRow = nowPlayingCoverRef.current;
-    const grid = nowPlayingGridRef.current;
-    const details = nowPlayingDetailsRef.current;
-    const layer = grid?.parentElement;
     const vinyl = coverRow?.querySelector<HTMLElement>(".vinyl");
     const sleeve = coverRow?.querySelector<HTMLElement>(".sleeve-backdrop");
-    if (!coverRow || !grid || !details || !layer || !vinyl || !sleeve) return;
+    if (!coverRow || !vinyl || !sleeve) return;
 
     let frame: number | null = null;
     const measure = () => {
@@ -91,8 +86,6 @@ export default function AlbumPage() {
         frame = null;
         if (!window.matchMedia("(min-width: 761px)").matches) {
           coverRow.style.removeProperty("--now-playing-cover-min-height");
-          grid.style.removeProperty("height");
-          layer.style.removeProperty("--now-playing-grid-height");
           return;
         }
 
@@ -102,25 +95,13 @@ export default function AlbumPage() {
         const coverBottom = Math.max(vinylRect.bottom, sleeveRect.bottom);
         const rowHeight = Math.max(0, coverBottom - rowRect.top);
         coverRow.style.setProperty("--now-playing-cover-min-height", `${rowHeight}px`);
-
-        const gridTop = grid.getBoundingClientRect().top;
-        const targetGridHeight = Math.max(0, coverBottom - gridTop);
-        grid.style.height = `${targetGridHeight}px`;
-        const measuredGap = details.getBoundingClientRect().top - coverBottom;
-        const correctedGridHeight = Math.max(0, targetGridHeight + 32 - measuredGap);
-        if (Math.abs(correctedGridHeight - targetGridHeight) > 0.25) {
-          grid.style.height = `${correctedGridHeight}px`;
-        }
-        layer.style.setProperty("--now-playing-grid-height", `${correctedGridHeight}px`);
       });
     };
 
     const observer = new ResizeObserver(measure);
-    observer.observe(grid);
     observer.observe(coverRow);
     observer.observe(vinyl);
     observer.observe(sleeve);
-    observer.observe(details);
     window.addEventListener("resize", measure);
     measure();
     return () => {
@@ -212,10 +193,7 @@ export default function AlbumPage() {
     const currentLine = stage?.querySelector<HTMLElement>(".lyric-stage-line--current");
     if (!stage || !currentLine) return;
 
-    stage.scrollTo({
-      top: currentLine.offsetTop - (stage.clientHeight - currentLine.offsetHeight) / 2,
-      behavior: "smooth",
-    });
+    stage.scrollTop = Math.max(0, currentLine.offsetTop - (stage.clientHeight - currentLine.offsetHeight) / 2);
   }, [lyricIndex, mobilePlayerView, nowPlayingOpen]);
 
   const selectTrack = (next: CatalogTrack, shouldAutoplay = false, skipHistory = false) => {
@@ -307,6 +285,11 @@ export default function AlbumPage() {
     setElapsed(time);
   };
 
+  const seekToTime = (time: number) => {
+    if (audioRef.current) audioRef.current.currentTime = time;
+    setElapsed(time);
+  };
+
   const openSearchResult = (result: Parameters<typeof catalogSearchPath>[0]) => {
     setSearchQuery("");
     setSearchMessage("");
@@ -325,7 +308,7 @@ export default function AlbumPage() {
   const albumTitle = album?.title ?? "Movie album";
   const renderVisualizer = () => <section className={`visualizer visualizer--minimal ${playing ? "visualizer--active" : ""}`}><div className="spectrum-bars">{spectrum.map((level, itemIndex) => <i key={itemIndex} style={{ height: `${Math.round(level * 100)}%` }} />)}</div></section>;
   const renderTransport = (className = "") => <section className={`transport ${className}`}>
-    <div className="timeline-row"><span>{clock(elapsed)}</span><input className="progress-scrubber" aria-label="Drag to seek anywhere in the track" aria-valuetext={`${clock(elapsed)} of ${clock(progressLimit)}`} type="range" min="0" max={progressLimit || 1} step="0.01" value={Math.min(elapsed, progressLimit || 0)} disabled={!track || !progressLimit} onPointerDown={() => setSeeking(true)} onPointerUp={event => { const time = Number((event.currentTarget as HTMLInputElement).value); if (audioRef.current) audioRef.current.currentTime = time; setElapsed(time); setSeeking(false); }} onChange={event => { const time = Number(event.target.value); setElapsed(time); if (audioRef.current) audioRef.current.currentTime = time; }} /><span>{clock(progressLimit)}</span></div>
+    <div className="timeline-row"><span>{clock(elapsed)}</span><input className="progress-scrubber" aria-label="Drag to seek anywhere in the track" aria-valuetext={`${clock(elapsed)} of ${clock(progressLimit)}`} type="range" min="0" max={progressLimit || 1} step="0.01" value={Math.min(elapsed, progressLimit || 0)} disabled={!track || !progressLimit} onPointerDown={() => setSeeking(true)} onPointerUp={event => { seekToTime(Number(event.currentTarget.value)); setSeeking(false); }} onChange={event => seekToTime(Number(event.target.value))} /><span>{clock(progressLimit)}</span></div>
     <div className="control-row"><button className={`icon-button ${loopMode === "track" ? "icon-button--active" : ""}`} aria-label="Toggle loop mode" onClick={toggleLoop}>{loopMode === "track" ? <Repeat1 size={20} /> : <Repeat size={20} />}</button><button className="icon-button" aria-label="Previous track" onClick={() => move(-1)} disabled={tracks.length < 2}><SkipBack size={20} fill="currentColor" /></button><button className="play-button" aria-label={playing ? "Pause" : "Play"} onClick={toggle} disabled={!track}>{playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button><button className="icon-button" aria-label="Next track" onClick={() => move(1)} disabled={tracks.length < 2}><SkipForward size={20} fill="currentColor" /></button><button className={`icon-button ${shuffleMode ? "icon-button--active" : ""}`} aria-label="Toggle shuffle" onClick={toggleShuffle} disabled={tracks.length < 2}><Shuffle size={20} /></button></div>
   </section>;
   const renderLyrics = () => lyricCues.length ? <div ref={lyricStageRef} className="lyric-stage" aria-live="polite">
@@ -391,7 +374,9 @@ export default function AlbumPage() {
       </>}
     </main>
     {track && <div className="mini-player">
-      <div className="mini-player-progress" style={{ width: `${progressLimit ? Math.min(100, (elapsed / progressLimit) * 100) : 0}%` }} />
+      <div className="mini-player-progress-track" aria-hidden="true" />
+      <div className="mini-player-progress" style={{ width: `${progressLimit ? Math.min(100, (elapsed / progressLimit) * 100) : 0}%` }} aria-hidden="true" />
+      <input className="mini-player-seek" aria-label="Seek track" aria-valuetext={`${clock(elapsed)} of ${clock(progressLimit)}`} type="range" min="0" max={progressLimit || 1} step="0.01" value={Math.min(elapsed, progressLimit || 0)} disabled={!track || !progressLimit} onClick={event => event.stopPropagation()} onPointerDown={event => { event.stopPropagation(); setSeeking(true); }} onPointerMove={event => event.stopPropagation()} onPointerUp={event => { event.stopPropagation(); seekToTime(Number(event.currentTarget.value)); setSeeking(false); }} onPointerCancel={event => { event.stopPropagation(); setSeeking(false); }} onChange={event => { event.stopPropagation(); seekToTime(Number(event.target.value)); }} />
       <button className="mini-player-open" type="button" onClick={() => setNowPlayingOpen(true)} aria-label={`Open now playing: ${track.title}`}><img src={cover} alt="" /><span className="mini-player-copy"><strong>{track.title}</strong><span>{track.albumArtists || track.artist}</span></span></button>
       <section className="mini-player-controls" aria-label="Player controls">
         <button className={`icon-button ${loopMode === "track" ? "icon-button--active" : ""}`} type="button" aria-label="Toggle loop mode" onClick={toggleLoop}>{loopMode === "track" ? <Repeat1 size={18} /> : <Repeat size={18} />}</button>
@@ -409,7 +394,7 @@ export default function AlbumPage() {
           <button type="button" role="tab" aria-selected={mobilePlayerView === "lyric"} className={mobilePlayerView === "lyric" ? "is-active" : ""} onClick={() => setMobilePlayerView("lyric")}>LYRIC</button>
         </div>}
       </header>
-      <div className="now-playing-grid" ref={nowPlayingGridRef}>
+      <div className="now-playing-grid">
         <section className="now-playing-cover" ref={nowPlayingCoverRef} aria-label="Album cover">
           {renderRecord()}
         </section>
@@ -417,7 +402,7 @@ export default function AlbumPage() {
           {renderLyrics()}
         </section>
       </div>
-      <div className="now-playing-track-details" ref={nowPlayingDetailsRef}><MarqueeTitle>{track.title}</MarqueeTitle><p className="artist-line">{track.albumArtists || track.artist}</p>{error && <p className="playback-error">{error}</p>}</div>
+      <div className="now-playing-track-details"><MarqueeTitle>{track.title}</MarqueeTitle><p className="artist-line">{track.albumArtists || track.artist}</p>{error && <p className="playback-error">{error}</p>}</div>
       <section className="now-playing-controls" aria-label="Player controls">
         {renderVisualizer()}
         {renderTransport("now-playing-transport")}
