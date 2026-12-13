@@ -35,7 +35,7 @@ describe("header walking video", () => {
     expect(css).toContain("99.999% { opacity: 1; transform: translateX(50cqw); }");
     expect(css).toContain(".rail-brand { display: grid; justify-items: start; gap: 3px; padding-bottom: 112px;");
     expect(css).toContain(".rail-brand { padding-bottom: 150px; }");
-    expect(css).toContain(".header-walk-pass, .header-walk-video { bottom: -1px; width: auto; height: 135px; object-fit: contain; }");
-    expect(css).toContain(".header-walk-pass { display: none; animation: none; }");
+    expect(css).toContain(".header-walk-pass, .header-walk-video { bottom: -1px; width: auto; height: min(112px, 30vw); object-fit: contain; }");
+    expect(css).not.toContain(".header-walk-pass { display: none; animation: none; }");
   });
 });
