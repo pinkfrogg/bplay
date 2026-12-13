@@ -29,6 +29,9 @@ describe("responsive public layout", () => {
     expect(css).toContain(".now-playing-grid { display: flex; align-items: flex-start; gap: clamp(24px, 6vw, 90px); height: clamp(340px, 52vh, 500px); flex: 0 0 auto;");
     expect(css).toContain(".now-playing-track-details { align-self: stretch; width: 100%; min-width: 0; margin: 0; text-align: left; }");
     expect(css).toContain(".now-playing-controls .visualizer { width: 100%; margin: 14px 0 0; }");
+    expect(css).toContain(".now-playing-cover { position: relative; top: -10px;");
+    expect(css).toContain(".now-playing-layer--no-lyrics .now-playing-cover { top: -220px;");
+    expect(css).toContain(".now-playing-mobile-tabs button.is-active { background: #573c42;");
     expect(albumPage.indexOf('className="now-playing-grid"')).toBeLessThan(albumPage.indexOf('className="now-playing-track-details"'));
     expect(albumPage.indexOf('className="now-playing-track-details"')).toBeLessThan(albumPage.indexOf('className="now-playing-controls"'));
   });
