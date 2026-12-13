@@ -334,7 +334,13 @@ export default function AlbumPage() {
     {track && <div className="mini-player">
       <div className="mini-player-progress" style={{ width: `${progressLimit ? Math.min(100, (elapsed / progressLimit) * 100) : 0}%` }} />
       <button className="mini-player-open" type="button" onClick={() => setNowPlayingOpen(true)} aria-label={`Open now playing: ${track.title}`}><img src={cover} alt="" /><span className="mini-player-copy"><strong>{track.title}</strong><span>{track.albumArtists || track.artist}</span></span></button>
-      <button className="mini-player-toggle" type="button" aria-label={playing ? "Pause" : "Play"} onClick={event => { event.stopPropagation(); void toggle(); }}>{playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button>
+      <section className="mini-player-controls" aria-label="Player controls">
+        <button className={`icon-button ${loopMode === "track" ? "icon-button--active" : ""}`} type="button" aria-label="Toggle loop mode" onClick={toggleLoop}>{loopMode === "track" ? <Repeat1 size={18} /> : <Repeat size={18} />}</button>
+        <button className="icon-button" type="button" aria-label="Previous track" onClick={() => move(-1)} disabled={tracks.length < 2}><SkipBack size={18} fill="currentColor" /></button>
+        <button className="mini-player-play-button" type="button" aria-label={playing ? "Pause" : "Play"} onClick={() => { void toggle(); }} disabled={!track}>{playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}</button>
+        <button className="icon-button" type="button" aria-label="Next track" onClick={() => move(1)} disabled={tracks.length < 2}><SkipForward size={18} fill="currentColor" /></button>
+        <button className={`icon-button ${shuffleMode ? "icon-button--active" : ""}`} type="button" aria-label="Toggle shuffle" onClick={toggleShuffle} disabled={tracks.length < 2}><Shuffle size={18} /></button>
+      </section>
     </div>}
     {nowPlayingOpen && track && <div className={`now-playing-layer ${lyricCues.length ? "now-playing-layer--lyrics" : "now-playing-layer--no-lyrics"} ${mobilePlayerView === "lyric" ? "now-playing-layer--mobile-lyric" : ""}`} role="dialog" aria-modal="true" aria-label={`Now playing: ${track.title}`}>
       <header className="now-playing-header">
