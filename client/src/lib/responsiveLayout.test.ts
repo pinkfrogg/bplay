@@ -40,13 +40,26 @@ describe("responsive public layout", () => {
     const wideStyles = css.split("@media (min-width: 761px) {")[1].split("@media (max-width: 760px) {")[0];
     const mobileStyles = css.split("@media (max-width: 760px) {")[1];
 
-    expect(wideStyles).toContain(".now-playing-transport .progress-scrubber { -webkit-appearance: none; appearance: none;");
+    expect(wideStyles).toContain(".now-playing-transport .progress-scrubber { height: 15px; min-height: 15px; padding: 0; line-height: 15px; -webkit-appearance: none; appearance: none;");
     expect(wideStyles).toContain("background-image: linear-gradient(to right, #c27587 0%, #c27587 var(--progress), rgba(255,255,255,.15)");
     expect(wideStyles).toContain(".now-playing-transport .progress-scrubber::-webkit-slider-runnable-track { height: 5px; background: transparent;");
+    expect(wideStyles).toContain(".now-playing-transport .progress-scrubber::-webkit-slider-thumb { margin-top: -5px; }");
+    expect(wideStyles).toContain("backdrop-filter: none; -webkit-backdrop-filter: none;");
     expect(wideStyles).toContain(".now-playing-controls .spectrum-bars i { border-radius: 999px; }");
-    expect(wideStyles).toContain(".now-playing-lyric-toggle--active { color: #c27587; }");
+    expect(wideStyles).toContain(".now-playing-lyric-toggle { position: absolute; z-index: 1;");
+    expect(wideStyles).toContain("color: #c27587; background: transparent; border: 0; border-radius: 0; box-shadow: none; filter: none; backdrop-filter: none;");
+    expect(wideStyles).toContain("padding: 8px clamp(24px, 5vw, 76px) 6px;");
+    expect(wideStyles).toContain(".now-playing-track-details { grid-column: 1; grid-row: 3; margin-top: 12px; transform: translateY(8px); }");
+    expect(wideStyles).toContain(".now-playing-cover { top: 0; grid-column: 1; grid-row: 2;");
+    expect(wideStyles).toContain("margin-top: 0;");
+    expect(wideStyles).toContain("background: rgba(255,255,255,.04); border: 0;");
+    expect(wideStyles).toContain("linear-gradient(to right, transparent, rgba(255,255,255,.2) 15%, rgba(255,255,255,.2) 85%, transparent)");
+    expect(wideStyles).toContain(".now-playing-lyrics::before { top: 0; }");
+    expect(wideStyles).toContain(".now-playing-lyrics::after { bottom: 0; }");
     expect(mobileStyles).toContain(".now-playing-lyric-toggle { display: none; }");
+    expect(mobileStyles).toContain(".now-playing-cover { top: 0; display: none;");
     expect(albumPage).toContain("<MessageSquareQuote size={22} />");
+    expect(albumPage).toContain("{lyricCues.length > 0 && <button className={`now-playing-lyric-toggle");
     expect(albumPage).toContain('style={{ "--progress": `${progressPercent}%` } as React.CSSProperties}');
   });
 });
