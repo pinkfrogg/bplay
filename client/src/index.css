@@ -641,15 +641,20 @@ input[type="range"] { width: 100%; height: 5px; accent-color: var(--rosewood-blu
   .now-playing-controls { display: contents; }
   .now-playing-controls .visualizer { grid-column: 1; grid-row: 4; justify-self: start; width: min(100%, 190px); margin: 0; transform: none; }
   .now-playing-controls .spectrum-bars { height: 28px; }
+  .now-playing-controls .spectrum-bars i { border-radius: 999px; }
   .now-playing-layer--no-lyrics .now-playing-cover .record-presentation { width: min(100%, 440px); }
   .now-playing-bottom-bar { position: relative; grid-column: 1 / -1; grid-row: 5; display: flex; align-items: stretch; justify-content: center; width: 100vw; min-height: 116px; box-sizing: border-box; margin-left: calc(50% - 50vw); padding: 8px clamp(24px, 5vw, 76px) 10px; background: #22171b; border-top: 1px solid #573c42; }
   .now-playing-transport { width: 100%; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; }
   .now-playing-transport .timeline-row { grid-template-columns: 36px minmax(0,1fr) 36px; }
+  .now-playing-transport .progress-scrubber { -webkit-appearance: none; appearance: none; background-color: transparent; background-image: linear-gradient(to right, #c27587 0%, #c27587 var(--progress), rgba(255,255,255,.15) var(--progress), rgba(255,255,255,.15) 100%); background-size: 100% 5px; background-position: center; background-repeat: no-repeat; }
+  .now-playing-transport .progress-scrubber::-webkit-slider-runnable-track { height: 5px; background: transparent; border: 0; border-radius: 999px; }
+  .now-playing-transport .progress-scrubber::-moz-range-track { height: 5px; background: transparent; border: 0; border-radius: 999px; }
+  .now-playing-transport .progress-scrubber::-moz-range-progress { height: 5px; background: transparent; }
   .now-playing-transport .control-row { justify-content: center; margin-top: 2px; }
   .now-playing-transport .play-button { color: #22171b; background: #c27587; border: 0; box-shadow: none; text-shadow: none; }
   .now-playing-transport .play-button:hover,
   .now-playing-transport .play-button:active { background: #c27587; box-shadow: none; }
-  .now-playing-lyric-toggle { position: absolute; right: clamp(24px, 5vw, 76px); bottom: 25px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; color: #f1e6df; background: transparent; border: 0; }
+  .now-playing-lyric-toggle { position: absolute; right: clamp(24px, 5vw, 76px); bottom: 25px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; color: #f1e6df; background: transparent; border: 0; border-radius: 0; box-shadow: none; filter: none; }
   .now-playing-lyric-toggle--active { color: #c27587; }
   .now-playing-layer--no-lyrics .now-playing-cover { top: 0; width: auto; transform: none; }
 }
