@@ -8,12 +8,15 @@ import type { LrcCue } from "@/lib/lrc";
 import { activeLyricCueIndex, selectedTrackLyricCues } from "@/lib/lyricPlayback";
 import { searchSuggestionReserveHeight } from "@/lib/searchLayout";
 import { trpc } from "@/lib/trpc";
-import { ChevronDown, SkipBack, SkipForward, Pause, Play, Repeat, Repeat1, Shuffle } from "lucide-react";
+import { ChevronDown, MessageSquareText, SkipBack, SkipForward, Pause, Play, Repeat, Repeat1, Shuffle } from "lucide-react";
 import { Link, useLocation, useParams } from "wouter";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 const IDLE_COVER = "/manus-storage/rose-petal-vinyl-sleeve_1ef35f07.jpg";
 const IDLE_SPECTRUM = Array.from({ length: 28 }, (_, index) => 0.16 + ((index * 7) % 10) / 100);
+const NOW_PLAYING_BACKGROUNDS: Record<string, { imageUrl?: string }> = {
+  "barbie-as-rapunzel": { imageUrl: "https://file.garden/ajiuqJaWwnaROsKw/barbie-assets/35.png" },
+};
 const clock = (time: number) => !Number.isFinite(time) ? "0:00" : `${Math.floor(time / 60)}:${Math.floor(time % 60).toString().padStart(2, "0")}`;
 
 export default function AlbumPage() {
@@ -41,6 +44,7 @@ export default function AlbumPage() {
   const [playHistory, setPlayHistory] = useState<number[]>([]);
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
   const [mobilePlayerView, setMobilePlayerView] = useState<"cover" | "lyric">("cover");
+  const [wideLyricsVisible, setWideLyricsVisible] = useState(false);
   const [error, setError] = useState("");
   const [lrcCues, setLrcCues] = useState<LrcCue[]>([]);
   const tracks = album?.tracks ?? [];
@@ -194,7 +198,7 @@ export default function AlbumPage() {
     if (!stage || !currentLine) return;
 
     stage.scrollTop = Math.max(0, currentLine.offsetTop - (stage.clientHeight - currentLine.offsetHeight) / 2);
-  }, [lyricIndex, mobilePlayerView, nowPlayingOpen]);
+  }, [lyricIndex, mobilePlayerView, nowPlayingOpen, wideLyricsVisible]);
 
   const selectTrack = (next: CatalogTrack, shouldAutoplay = false, skipHistory = false) => {
     if (!skipHistory && trackId !== null) {
@@ -208,6 +212,7 @@ export default function AlbumPage() {
     setSeeking(false);
     setAutoplayTrack(shouldAutoplay);
     setMobilePlayerView("cover");
+    setWideLyricsVisible(false);
     setError("");
     stopSpectrum();
   };
@@ -306,6 +311,8 @@ export default function AlbumPage() {
   };
 
   const albumTitle = album?.title ?? "Movie album";
+  const albumSlug = album?.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const nowPlayingBackground = albumSlug ? NOW_PLAYING_BACKGROUNDS[albumSlug] : undefined;
   const renderVisualizer = () => <section className={`visualizer visualizer--minimal ${playing ? "visualizer--active" : ""}`}><div className="spectrum-bars">{spectrum.map((level, itemIndex) => <i key={itemIndex} style={{ height: `${Math.round(level * 100)}%` }} />)}</div></section>;
   const renderTransport = (className = "") => <section className={`transport ${className}`}>
     <div className="timeline-row"><span>{clock(elapsed)}</span><input className="progress-scrubber" aria-label="Drag to seek anywhere in the track" aria-valuetext={`${clock(elapsed)} of ${clock(progressLimit)}`} type="range" min="0" max={progressLimit || 1} step="0.01" value={Math.min(elapsed, progressLimit || 0)} disabled={!track || !progressLimit} onPointerDown={() => setSeeking(true)} onPointerUp={event => { seekToTime(Number(event.currentTarget.value)); setSeeking(false); }} onChange={event => seekToTime(Number(event.target.value))} /><span>{clock(progressLimit)}</span></div>
@@ -377,7 +384,7 @@ export default function AlbumPage() {
       <div className="mini-player-progress-track" aria-hidden="true" />
       <div className="mini-player-progress" style={{ width: `${progressLimit ? Math.min(100, (elapsed / progressLimit) * 100) : 0}%` }} aria-hidden="true" />
       <input className="mini-player-seek" aria-label="Seek track" aria-valuetext={`${clock(elapsed)} of ${clock(progressLimit)}`} type="range" min="0" max={progressLimit || 1} step="0.01" value={Math.min(elapsed, progressLimit || 0)} disabled={!track || !progressLimit} onClick={event => event.stopPropagation()} onPointerDown={event => { event.stopPropagation(); setSeeking(true); }} onPointerMove={event => event.stopPropagation()} onPointerUp={event => { event.stopPropagation(); seekToTime(Number(event.currentTarget.value)); setSeeking(false); }} onPointerCancel={event => { event.stopPropagation(); setSeeking(false); }} onChange={event => { event.stopPropagation(); seekToTime(Number(event.target.value)); }} />
-      <button className="mini-player-open" type="button" onClick={() => setNowPlayingOpen(true)} aria-label={`Open now playing: ${track.title}`}><img src={cover} alt="" /><span className="mini-player-copy"><strong>{track.title}</strong><span>{track.albumArtists || track.artist}</span></span></button>
+      <button className="mini-player-open" type="button" onClick={() => { setWideLyricsVisible(false); setNowPlayingOpen(true); }} aria-label={`Open now playing: ${track.title}`}><img src={cover} alt="" /><span className="mini-player-copy"><strong>{track.title}</strong><span>{track.albumArtists || track.artist}</span></span></button>
       <section className="mini-player-controls" aria-label="Player controls">
         <button className={`icon-button ${loopMode === "track" ? "icon-button--active" : ""}`} type="button" aria-label="Toggle loop mode" onClick={toggleLoop}>{loopMode === "track" ? <Repeat1 size={18} /> : <Repeat size={18} />}</button>
         <button className="icon-button" type="button" aria-label="Previous track" onClick={() => move(-1)} disabled={tracks.length < 2}><SkipBack size={18} fill="currentColor" /></button>
@@ -386,7 +393,7 @@ export default function AlbumPage() {
         <button className={`icon-button ${shuffleMode ? "icon-button--active" : ""}`} type="button" aria-label="Toggle shuffle" onClick={toggleShuffle} disabled={tracks.length < 2}><Shuffle size={18} /></button>
       </section>
     </div>}
-    {nowPlayingOpen && track && <div className={`now-playing-layer ${lyricCues.length ? "now-playing-layer--lyrics" : "now-playing-layer--no-lyrics"} ${mobilePlayerView === "lyric" ? "now-playing-layer--mobile-lyric" : ""}`} role="dialog" aria-modal="true" aria-label={`Now playing: ${track.title}`}>
+    {nowPlayingOpen && track && <div className={`now-playing-layer ${lyricCues.length ? "now-playing-layer--lyrics" : "now-playing-layer--no-lyrics"} ${mobilePlayerView === "lyric" ? "now-playing-layer--mobile-lyric" : ""} ${wideLyricsVisible ? "now-playing-layer--wide-lyrics-visible" : ""}`} style={nowPlayingBackground?.imageUrl ? { backgroundImage: `url("${nowPlayingBackground.imageUrl}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined} role="dialog" aria-modal="true" aria-label={`Now playing: ${track.title}`}>
       <header className="now-playing-header">
         <button className="now-playing-minimize" type="button" onClick={() => setNowPlayingOpen(false)} aria-label="Minimize now playing"><ChevronDown size={20} /></button>
         {lyricCues.length > 0 && <div className="now-playing-mobile-tabs" role="tablist" aria-label="Now playing view">
@@ -405,7 +412,10 @@ export default function AlbumPage() {
       <div className="now-playing-track-details"><MarqueeTitle>{track.title}</MarqueeTitle><p className="artist-line">{track.albumArtists || track.artist}</p>{error && <p className="playback-error">{error}</p>}</div>
       <section className="now-playing-controls" aria-label="Player controls">
         {renderVisualizer()}
-        {renderTransport("now-playing-transport")}
+        <footer className="now-playing-bottom-bar" aria-label="Playback controls">
+          {renderTransport("now-playing-transport")}
+          {lyricCues.length > 0 && <button className={`now-playing-lyric-toggle ${wideLyricsVisible ? "now-playing-lyric-toggle--active" : ""}`} type="button" aria-label={wideLyricsVisible ? "Hide lyrics" : "Show lyrics"} aria-pressed={wideLyricsVisible} onClick={() => setWideLyricsVisible(visible => !visible)}><MessageSquareText size={22} /></button>}
+        </footer>
       </section>
     </div>}
   </div>;
