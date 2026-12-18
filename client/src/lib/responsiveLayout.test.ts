@@ -35,4 +35,18 @@ describe("responsive public layout", () => {
     expect(albumPage.indexOf('className="now-playing-grid"')).toBeLessThan(albumPage.indexOf('className="now-playing-track-details"'));
     expect(albumPage.indexOf('className="now-playing-track-details"')).toBeLessThan(albumPage.indexOf('className="now-playing-controls"'));
   });
+
+  it("styles only the wide now-playing progress, lyric icon, and equalizer", () => {
+    const wideStyles = css.split("@media (min-width: 761px) {")[1].split("@media (max-width: 760px) {")[0];
+    const mobileStyles = css.split("@media (max-width: 760px) {")[1];
+
+    expect(wideStyles).toContain(".now-playing-transport .progress-scrubber { -webkit-appearance: none; appearance: none;");
+    expect(wideStyles).toContain("background-image: linear-gradient(to right, #c27587 0%, #c27587 var(--progress), rgba(255,255,255,.15)");
+    expect(wideStyles).toContain(".now-playing-transport .progress-scrubber::-webkit-slider-runnable-track { height: 5px; background: transparent;");
+    expect(wideStyles).toContain(".now-playing-controls .spectrum-bars i { border-radius: 999px; }");
+    expect(wideStyles).toContain(".now-playing-lyric-toggle--active { color: #c27587; }");
+    expect(mobileStyles).toContain(".now-playing-lyric-toggle { display: none; }");
+    expect(albumPage).toContain("<MessageSquareQuote size={22} />");
+    expect(albumPage).toContain('style={{ "--progress": `${progressPercent}%` } as React.CSSProperties}');
+  });
 });
