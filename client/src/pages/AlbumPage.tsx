@@ -15,7 +15,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 const IDLE_COVER = "/manus-storage/rose-petal-vinyl-sleeve_1ef35f07.jpg";
 const IDLE_SPECTRUM = Array.from({ length: 28 }, (_, index) => 0.16 + ((index * 7) % 10) / 100);
 const NOW_PLAYING_BACKGROUNDS: Record<string, { imageUrl?: string }> = {
-  "barbie-as-rapunzel": { imageUrl: "https://file.garden/ajiuqJaWwnaROsKw/barbie-assets/35.png" },
+  "barbie-as-rapunzel": { imageUrl: "https://file.garden/ajiuqJaWwnaROsKw/barbie-assets/ap1%20(3).png" },
 };
 const clock = (time: number) => !Number.isFinite(time) ? "0:00" : `${Math.floor(time / 60)}:${Math.floor(time % 60).toString().padStart(2, "0")}`;
 
@@ -314,11 +314,11 @@ export default function AlbumPage() {
   const albumSlug = album?.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const nowPlayingBackground = albumSlug ? NOW_PLAYING_BACKGROUNDS[albumSlug] : undefined;
   const renderVisualizer = () => <section className={`visualizer visualizer--minimal ${playing ? "visualizer--active" : ""}`}><div className="spectrum-bars">{spectrum.map((level, itemIndex) => <i key={itemIndex} style={{ height: `${Math.round(level * 100)}%` }} />)}</div></section>;
-  const renderTransport = (className = "") => {
+  const renderTransport = (className = "", showLyricToggle = false) => {
     const progressPercent = progressLimit ? Math.min(elapsed, progressLimit) / progressLimit * 100 : 0;
     return <section className={`transport ${className}`}>
       <div className="timeline-row"><span>{clock(elapsed)}</span><input className="progress-scrubber" aria-label="Drag to seek anywhere in the track" aria-valuetext={`${clock(elapsed)} of ${clock(progressLimit)}`} type="range" min="0" max={progressLimit || 1} step="0.01" value={Math.min(elapsed, progressLimit || 0)} disabled={!track || !progressLimit} style={{ "--progress": `${progressPercent}%` } as React.CSSProperties} onPointerDown={() => setSeeking(true)} onPointerUp={event => { seekToTime(Number(event.currentTarget.value)); setSeeking(false); }} onChange={event => seekToTime(Number(event.target.value))} /><span>{clock(progressLimit)}</span></div>
-      <div className="control-row"><button className={`icon-button ${loopMode === "track" ? "icon-button--active" : ""}`} aria-label="Toggle loop mode" onClick={toggleLoop}>{loopMode === "track" ? <Repeat1 size={20} /> : <Repeat size={20} />}</button><button className="icon-button" aria-label="Previous track" onClick={() => move(-1)} disabled={tracks.length < 2}><SkipBack size={20} fill="currentColor" /></button><button className="play-button" aria-label={playing ? "Pause" : "Play"} onClick={toggle} disabled={!track}>{playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button><button className="icon-button" aria-label="Next track" onClick={() => move(1)} disabled={tracks.length < 2}><SkipForward size={20} fill="currentColor" /></button><button className={`icon-button ${shuffleMode ? "icon-button--active" : ""}`} aria-label="Toggle shuffle" onClick={toggleShuffle} disabled={tracks.length < 2}><Shuffle size={20} /></button></div>
+      <div className="control-row"><button className={`icon-button ${loopMode === "track" ? "icon-button--active" : ""}`} aria-label="Toggle loop mode" onClick={toggleLoop}>{loopMode === "track" ? <Repeat1 size={20} /> : <Repeat size={20} />}</button><button className="icon-button" aria-label="Previous track" onClick={() => move(-1)} disabled={tracks.length < 2}><SkipBack size={20} fill="currentColor" /></button><button className="play-button" aria-label={playing ? "Pause" : "Play"} onClick={toggle} disabled={!track}>{playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button><button className="icon-button" aria-label="Next track" onClick={() => move(1)} disabled={tracks.length < 2}><SkipForward size={20} fill="currentColor" /></button><button className={`icon-button ${shuffleMode ? "icon-button--active" : ""}`} aria-label="Toggle shuffle" onClick={toggleShuffle} disabled={tracks.length < 2}><Shuffle size={20} /></button>{showLyricToggle && lyricCues.length > 0 && <button className={`now-playing-lyric-toggle ${wideLyricsVisible ? "now-playing-lyric-toggle--active" : ""}`} type="button" aria-label={wideLyricsVisible ? "Hide lyrics" : "Show lyrics"} aria-pressed={wideLyricsVisible} onClick={() => setWideLyricsVisible(visible => !visible)}><MessageSquareQuote size={22} /></button>}</div>
     </section>;
   };
   const renderLyrics = () => lyricCues.length ? <div ref={lyricStageRef} className="lyric-stage" aria-live="polite">
@@ -416,8 +416,7 @@ export default function AlbumPage() {
       <section className="now-playing-controls" aria-label="Player controls">
         {renderVisualizer()}
         <footer className="now-playing-bottom-bar" aria-label="Playback controls">
-          {renderTransport("now-playing-transport")}
-          {lyricCues.length > 0 && <button className={`now-playing-lyric-toggle ${wideLyricsVisible ? "now-playing-lyric-toggle--active" : ""}`} type="button" aria-label={wideLyricsVisible ? "Hide lyrics" : "Show lyrics"} aria-pressed={wideLyricsVisible} onClick={() => setWideLyricsVisible(visible => !visible)}><MessageSquareQuote size={22} /></button>}
+          {renderTransport("now-playing-transport", true)}
         </footer>
       </section>
     </div>}
