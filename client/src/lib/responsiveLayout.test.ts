@@ -25,7 +25,7 @@ describe("responsive public layout", () => {
     expect(css).toContain(".album-disc { right: 10px; top: 15px; width: 90px; transform: translateX(-34px) rotate(-4deg); }");
   });
 
-  it("keeps the now-playing title and controls below a fixed cover-and-lyrics row", () => {
+  it("keeps the now-playing title and controls below the cover on wide screens", () => {
     expect(css).toContain(".now-playing-grid { display: flex; align-items: flex-start; gap: clamp(24px, 6vw, 90px); height: clamp(340px, 52vh, 500px); flex: 0 0 auto;");
     expect(css).toContain(".now-playing-track-details { align-self: stretch; width: 100%; min-width: 0; margin: 0; text-align: left; }");
     expect(css).toContain(".now-playing-controls .visualizer { width: 100%; margin: 14px 0 0; }");
@@ -46,12 +46,15 @@ describe("responsive public layout", () => {
     expect(wideStyles).toContain(".now-playing-transport .progress-scrubber::-webkit-slider-thumb { margin-top: -5px; }");
     expect(wideStyles).toContain("backdrop-filter: none; -webkit-backdrop-filter: none;");
     expect(wideStyles).toContain(".now-playing-controls .spectrum-bars i { border-radius: 999px; }");
-    expect(wideStyles).toContain(".now-playing-lyric-toggle { position: absolute; z-index: 1;");
-    expect(wideStyles).toContain("color: #c27587; background: transparent; border: 0; border-radius: 0; box-shadow: none; filter: none; backdrop-filter: none;");
-    expect(wideStyles).toContain("padding: 8px clamp(24px, 5vw, 76px) 6px;");
-    expect(wideStyles).toContain(".now-playing-track-details { grid-column: 1; grid-row: 3; margin-top: 12px; transform: translateY(8px); }");
-    expect(wideStyles).toContain(".now-playing-cover { top: 0; grid-column: 1; grid-row: 2;");
-    expect(wideStyles).toContain("margin-top: 0;");
+    expect(wideStyles).toContain(".now-playing-cover .record-presentation { aspect-ratio: 1 / .75; margin: 0; filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.35)); }");
+    expect(wideStyles).toContain(".now-playing-track-details { grid-column: 1; grid-row: 3; margin-top: 18px; transform: none; }");
+    expect(wideStyles).toContain(".now-playing-cover { top: 0; grid-column: 1; grid-row: 2; align-items: flex-start;");
+    expect(wideStyles).toContain("margin: 20px 0 0;");
+    expect(wideStyles).toContain(".now-playing-layer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 40px auto auto minmax(0, 1fr) 100px;");
+    expect(wideStyles).toContain(".now-playing-transport .control-row .now-playing-lyric-toggle { position: static;");
+    expect(wideStyles).toContain("color: #f1e6df; background: transparent; border: 0; border-radius: 0; box-shadow: none; filter: none; backdrop-filter: none;");
+    expect(wideStyles).toContain(".now-playing-transport { display: flex; flex-direction: column; justify-content: space-between;");
+    expect(wideStyles).toContain(".now-playing-bottom-bar { position: relative; grid-column: 1 / -1; grid-row: 5; display: flex; align-items: stretch; justify-content: center; width: 100vw; min-height: 100px;");
     expect(wideStyles).toContain("background: rgba(255,255,255,.04); border: 0;");
     expect(wideStyles).toContain("linear-gradient(to right, transparent, rgba(255,255,255,.2) 15%, rgba(255,255,255,.2) 85%, transparent)");
     expect(wideStyles).toContain(".now-playing-lyrics::before { top: 0; }");
@@ -59,7 +62,8 @@ describe("responsive public layout", () => {
     expect(mobileStyles).toContain(".now-playing-lyric-toggle { display: none; }");
     expect(mobileStyles).toContain(".now-playing-cover { top: 0; display: none;");
     expect(albumPage).toContain("<MessageSquareQuote size={22} />");
-    expect(albumPage).toContain("{lyricCues.length > 0 && <button className={`now-playing-lyric-toggle");
+    expect(albumPage).toContain("{showLyricToggle && lyricCues.length > 0 && <button className={`now-playing-lyric-toggle");
+    expect(albumPage).toContain('imageUrl: "https://file.garden/ajiuqJaWwnaROsKw/barbie-assets/ap1%20(3).png"');
     expect(albumPage).toContain('style={{ "--progress": `${progressPercent}%` } as React.CSSProperties}');
   });
 });
